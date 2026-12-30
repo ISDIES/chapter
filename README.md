@@ -23,7 +23,7 @@ Poi apri http://localhost:8000.
 1. Crea un repository su GitHub (es. `chapter`).
 2. Carica tutti i file di questa cartella nella radice del repository (branch `main`).
 3. Su GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch → main / (root) → Save**.
-4. Apri l'URL `https://<tuo-utente>.github.io/<nome-repo>/` su iPhone con Safari.
+4. Apri l'URL `https://isdies.github.io/chapter/` su iPhone con Safari.
 5. **Condividi → Aggiungi alla schermata Home** per usarlo come app.
 
 ## Backup
