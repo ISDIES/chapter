@@ -3,10 +3,14 @@
 PWA per tracciare i libri letti, con dati salvati **in locale** sul dispositivo (IndexedDB).
 
 ## Funzioni
-- Libreria personalizzabile: vista Griglia / Scaffale / Lista, ordinamento, scaffali/tag
-- Aggiunta libro con scansione codice a barre (ISBN) e compilazione automatica da Open Library / Google Books
+- Libreria personalizzabile: vista Griglia / Scaffale / Lista, ordinamento, scaffali/etichette
+- Vista **Scaffale** realistica: mensole personalizzabili, libri in copertina o con il **dorso** rivolto verso di te, libri **inclinati** appoggiati agli altri; trascina per spostarli e riordinarli (PC) oppure usa i pulsanti «↔» «⟳» «⟋» (anche su iPhone)
+- Voto da **0 a 5 stelle con mezze stelle**
+- Metadati: genere, tipo (romanzo, saggio…), anno di pubblicazione, lingua originale
+- **Note per pagina e citazioni**, con possibilità di **fotografare una frase** e leggerne il testo con **OCR italiano locale** (Tesseract WASM + modello italiano in `vendor/ocr/`, funziona offline dopo il primo caricamento)
+- Aggiunta libro con scansione codice a barre (ISBN) e compilazione automatica da Open Library (JSONP, compatibile con iOS Safari) / Google Books; ricerca manuale per ISBN digitato
 - Ricerca, filtri per stato e scaffale, statistiche
-- Backup/import JSON (include anche preferenze e scaffali)
+- Backup/import JSON (include libri, preferenze, etichette, mensole, note e citazioni con foto)
 
 ## Struttura
 - `index.html` — interfaccia
@@ -14,7 +18,8 @@ PWA per tracciare i libri letti, con dati salvati **in locale** sul dispositivo 
 - `db.js` — accesso a IndexedDB (v2) ed export/import
 - `app.js` — logica dell'interfaccia
 - `isbn.js` — ricerca metadati da ISBN
-- `scanner.js` + `vendor/` — scansione barcode (BarcodeDetector o ZXing WASM locale)
+- `scanner.js` + `vendor/zxing*` — scansione barcode (BarcodeDetector o ZXing WASM locale)
+- `ocr.js` + `vendor/ocr/` — lettura testo da foto (Tesseract WASM + italiano)
 - `manifest.webmanifest` + `sw.js` — installazione e supporto offline
 - `icons/` — icone app
 

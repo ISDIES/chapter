@@ -1,4 +1,4 @@
-const CACHE = "chapter-v2";
+const CACHE = "chapter-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
   "./db.js",
   "./isbn.js",
   "./scanner.js",
+  "./ocr.js",
   "./app.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
@@ -27,19 +28,19 @@ self.addEventListener("activate", event => {
   );
 });
 
-// Stale-while-revalidate: risposta immediata dalla cache, aggiornamento in background
+// Rete prima per i file dell'app (aggiornamenti immediati), cache come fallback offline
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+  if (!event.request.url.startsWith(self.location.origin)) return;
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const network = fetch(event.request).then(response => {
+    fetch(event.request)
+      .then(response => {
         if (response.ok) {
           const copy = response.clone();
           caches.open(CACHE).then(cache => cache.put(event.request, copy));
         }
         return response;
-      }).catch(() => cached);
-      return cached || network;
-    })
+      })
+      .catch(() => caches.match(event.request).then(cached => cached || caches.match("./index.html")))
   );
 });

@@ -104,9 +104,11 @@
         <label>
           <span>ISBN / Codice a barre</span>
           <div class="field-with-btn">
-            <input id="field-isbn" name="isbn" type="text" maxlength="20" inputmode="numeric" placeholder="Es. 9788845923801">
+            <input id="field-isbn" name="isbn" type="text" maxlength="20" inputmode="numeric" placeholder="Es. 9788845246340">
+            <button id="btn-lookup-isbn" class="btn btn-secondary btn-mini" type="button">Cerca dati</button>
             <button id="btn-scan-in-form" class="btn btn-secondary btn-mini" type="button">▣ Scansiona</button>
           </div>
+          <p id="isbn-status" class="import-message" role="status"></p>
         </label>
         <div class="form-row">
           <label>
@@ -117,16 +119,40 @@
               <option value="read">Letto</option>
             </select>
           </label>
+          <div class="field-group rating-field">
+            <span>Voto (0–5, anche mezze stelle)</span>
+            <input type="hidden" id="field-rating" name="rating" value="">
+            <div id="star-picker" class="star-picker" role="group" aria-label="Voto da 0 a 5 stelle"></div>
+          </div>
+        </div>
+        <div class="form-row">
           <label>
-            <span>Voto (1–5)</span>
-            <select id="field-rating" name="rating">
-              <option value="">Nessuno</option>
-              <option value="1">★</option>
-              <option value="2">★★</option>
-              <option value="3">★★★</option>
-              <option value="4">★★★★</option>
-              <option value="5">★★★★★</option>
+            <span>Genere</span>
+            <input id="field-genre" name="genre" type="text" maxlength="80" placeholder="Es. Fantasy, Giallo, Storico">
+          </label>
+          <label>
+            <span>Tipo</span>
+            <select id="field-type" name="type">
+              <option value="">Non specificato</option>
+              <option value="Romanzo">Romanzo</option>
+              <option value="Saggio">Saggio</option>
+              <option value="Racconti">Racconti</option>
+              <option value="Biografia">Biografia</option>
+              <option value="Poesia">Poesia</option>
+              <option value="Storico">Storico</option>
+              <option value="Fumetto">Fumetto</option>
+              <option value="Altro">Altro</option>
             </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>Anno di pubblicazione</span>
+            <input id="field-year" name="year" type="number" min="0" max="2100" inputmode="numeric" placeholder="Es. 1980">
+          </label>
+          <label>
+            <span>Lingua originale</span>
+            <input id="field-language" name="language" type="text" maxlength="60" placeholder="Es. Italiano, Inglese">
           </label>
         </div>
         <div class="form-row">
@@ -153,14 +179,23 @@
           <span>URL copertina (opzionale)</span>
           <input id="field-coverUrl" name="coverUrl" type="url" placeholder="https://…">
         </label>
+        <label>
+          <span>Mensola (vista Scaffale)</span>
+          <select id="field-mensola" name="mensola"></select>
+        </label>
         <div class="field-group">
-          <span>Scaffali</span>
+          <span>Scaffali / etichette</span>
           <div id="field-tags" class="tag-picker"></div>
         </div>
         <label>
-          <span>Note</span>
+          <span>Note generali</span>
           <textarea id="field-notes" name="notes" rows="3" placeholder="Cosa ne pensi?"></textarea>
         </label>
+        <div class="field-group">
+          <span>Note per pagina e citazioni</span>
+          <div id="annotations-list" class="annotations-list"></div>
+          <button id="btn-add-annotation" class="btn btn-secondary btn-mini" type="button">+ Aggiungi nota o citazione</button>
+        </div>
         <p id="form-message" class="import-message" role="status"></p>
         <div class="modal-actions">
           <button id="btn-delete" class="btn btn-danger hidden" type="button">Elimina</button>
@@ -208,6 +243,15 @@
           </div>
           <div id="shelf-manager" class="tag-picker"></div>
         </div>
+        <div class="field-group">
+          <span>Mensole dello scaffale</span>
+          <p class="muted">Nella vista Scaffale i libri stanno su queste mensole: trascinali da una all'altra (PC) oppure usa il pulsante «Sposta» sul libro (iPhone).</p>
+          <div class="field-with-btn">
+            <input id="new-mensola" type="text" maxlength="40" placeholder="Nuova mensola…">
+            <button id="btn-add-mensola" class="btn btn-secondary btn-mini" type="button">Aggiungi</button>
+          </div>
+          <div id="mensola-manager" class="mensola-manager"></div>
+        </div>
         <div class="modal-actions">
           <div class="spacer"></div>
           <button id="btn-done-prefs" class="btn btn-primary" type="button">Fatto</button>
@@ -237,9 +281,63 @@
     </div>
   </div>
 
+  <!-- Sposta libro su un'altra mensola -->
+  <div id="move-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="move-title">
+    <div class="modal-backdrop" data-close="move-modal"></div>
+    <div class="modal-sheet move-sheet">
+      <div class="modal-head">
+        <h2 id="move-title">Sposta libro</h2>
+        <button id="btn-close-move" class="icon-btn" type="button" aria-label="Chiudi">✕</button>
+      </div>
+      <p id="move-book-title" class="muted"></p>
+      <div id="move-options" class="move-options"></div>
+    </div>
+  </div>
+
+  <!-- Nota / citazione con foto e OCR -->
+  <div id="annotation-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="annotation-title">
+    <div class="modal-backdrop" data-close="annotation-modal"></div>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="annotation-title">Aggiungi nota o citazione</h2>
+        <button id="btn-close-annotation" class="icon-btn" type="button" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="form">
+        <div class="field-group">
+          <span>Tipo</span>
+          <div class="segmented" id="annotation-kind">
+            <button type="button" data-kind="nota">✎ Nota</button>
+            <button type="button" data-kind="citazione">❝ Citazione</button>
+          </div>
+        </div>
+        <label>
+          <span>Pagina (opzionale)</span>
+          <input id="annotation-page" type="number" min="1" max="100000" inputmode="numeric" placeholder="Es. 142">
+        </label>
+        <label>
+          <span>Testo</span>
+          <textarea id="annotation-text" rows="4" placeholder="Scrivi la nota o trascrivi la frase…"></textarea>
+        </label>
+        <div class="field-group">
+          <span>Foto della frase (opzionale)</span>
+          <input id="annotation-photo" type="file" accept="image/*">
+          <div id="annotation-photo-preview" class="photo-preview hidden"></div>
+          <button id="btn-ocr" class="btn btn-secondary btn-mini hidden" type="button">🔍 Leggi testo dalla foto (OCR italiano)</button>
+          <p id="ocr-status" class="import-message" role="status"></p>
+        </div>
+        <div class="modal-actions">
+          <div class="spacer"></div>
+          <button id="btn-cancel-annotation" class="btn btn-secondary" type="button">Annulla</button>
+          <button id="btn-save-annotation" class="btn btn-primary" type="button">Aggiungi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="./db.js"></script>
   <script src="./isbn.js"></script>
   <script src="./scanner.js"></script>
+  <script src="./ocr.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

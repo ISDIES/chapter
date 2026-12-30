@@ -1,5 +1,9 @@
-// Ricerca metadati libro a partire da ISBN / EAN-13 (Open Library + Google Books)
+// Ricerca metadati libro a partire da ISBN / EAN-13.
+// Usa JSONP come via principale (funziona su iOS Safari anche senza CORS)
+// con fallback su API CORS di Open Library e Google Books.
 const ISBNLookup = (() => {
+  let jsonpSeq = 0;
+
   function normalizeIsbn(raw) {
     const digits = String(raw || "").replace(/[^0-9Xx]/g, "").toUpperCase();
     if (digits.length === 13 && /^(978|979)/.test(digits)) return digits;
@@ -12,6 +16,28 @@ const ISBNLookup = (() => {
     let sum = 0;
     for (let i = 0; i < 12; i++) sum += Number(body[i]) * (i % 2 === 0 ? 1 : 3);
     return body + String((10 - (sum % 10)) % 10);
+  }
+
+  function jsonp(urlTemplate, timeoutMs = 9000) {
+    return new Promise(resolve => {
+      const cb = "__chapterJsonp_" + (++jsonpSeq);
+      const script = document.createElement("script");
+      let done = false;
+      let timer;
+      const finish = value => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        delete window[cb];
+        script.remove();
+        resolve(value || null);
+      };
+      window[cb] = finish;
+      script.src = urlTemplate.replace("__CALLBACK__", cb);
+      script.onerror = () => finish(null);
+      timer = setTimeout(() => finish(null), timeoutMs);
+      document.head.appendChild(script);
+    });
   }
 
   async function fetchJson(url, timeoutMs = 8000) {
@@ -28,7 +54,30 @@ const ISBNLookup = (() => {
     }
   }
 
-  async function fromOpenLibrary(isbn) {
+  function pickCover(cover) {
+    if (!cover) return "";
+    return cover.large || cover.medium || cover.small || "";
+  }
+
+  // Via principale: Open Library Books API in JSONP (nessun CORS richiesto)
+  async function fromOpenLibraryJsonp(isbn) {
+    const data = await jsonp(
+      `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data&callback=__CALLBACK__`
+    );
+    const b = data && (data[`ISBN:${isbn}`] || Object.values(data)[0]);
+    if (!b || !b.title) return null;
+    return {
+      isbn,
+      title: String(b.title).trim(),
+      author: Array.isArray(b.authors) ? b.authors.map(a => a.name || "").filter(Boolean).join(", ") : "",
+      pagesTotal: Number(b.number_of_pages) > 0 ? Number(b.number_of_pages) : null,
+      coverUrl: pickCover(b.cover),
+      source: "Open Library"
+    };
+  }
+
+  // Fallback 1: Open Library edition + ricerca per ISBN
+  async function fromOpenLibraryFetch(isbn) {
     let data = await fetchJson(`https://openlibrary.org/isbn/${isbn}.json`);
     if (!data || !data.title) {
       const search = await fetchJson(`https://openlibrary.org/search.json?q=isbn:${isbn}&limit=1`);
@@ -63,6 +112,7 @@ const ISBNLookup = (() => {
     };
   }
 
+  // Fallback 2: Google Books (a volte limita le richieste, usato solo se serve)
   async function fromGoogleBooks(isbn) {
     const data = await fetchJson(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
     const item = data?.items?.[0]?.volumeInfo;
@@ -78,12 +128,30 @@ const ISBNLookup = (() => {
     };
   }
 
+  // Copertina aggiuntiva da Google Books viewapi (JSONP), se manca
+  async function enrichCover(result, isbn) {
+    if (result.coverUrl) return result;
+    const data = await jsonp(
+      `https://books.google.com/books?jscmd=viewapi&bibkeys=ISBN:${isbn}&format=json&callback=__CALLBACK__`,
+      6000
+    );
+    const thumb = data && data[`ISBN:${isbn}`]?.thumbnail_url;
+    if (thumb) result.coverUrl = String(thumb).replace(/^http:\/\//, "https://");
+    return result;
+  }
+
   return {
     normalizeIsbn,
     async lookup(raw) {
       const isbn = normalizeIsbn(raw);
-      if (!isbn) return null;
-      return (await fromOpenLibrary(isbn)) || (await fromGoogleBooks(isbn)) || { isbn, title: "", author: "", pagesTotal: null, coverUrl: "", source: "" };
+      if (!isbn) return { isbn: "", title: "", author: "", pagesTotal: null, coverUrl: "", source: "", found: false };
+      const result =
+        (await fromOpenLibraryJsonp(isbn)) ||
+        (await fromOpenLibraryFetch(isbn)) ||
+        (await fromGoogleBooks(isbn)) ||
+        { isbn, title: "", author: "", pagesTotal: null, coverUrl: "", source: "" };
+      if (result.title) await enrichCover(result, isbn);
+      return { ...result, found: Boolean(result.title) };
     }
   };
 })();
