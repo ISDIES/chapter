@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2c5a4b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="I Miei Libri">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>I Miei Libri</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">L</span>
+        <div>
+          <h1>I Miei Libri</h1>
+          <p id="subtitle" class="subtitle">Il tuo diario di lettura</p>
+        </div>
+      </div>
+      <button id="btn-add" class="btn btn-primary" type="button">+ Libro</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Navigazione principale">
+    <button class="tab active" data-view="books" type="button">Libri</button>
+    <button class="tab" data-view="stats" type="button">Statistiche</button>
+    <button class="tab" data-view="settings" type="button">Dati</button>
+  </nav>
+
+  <main class="container">
+    <section id="view-books" class="view">
+      <div class="search-row">
+        <input id="search" type="search" placeholder="Cerca titolo o autore…" autocomplete="off">
+      </div>
+      <div class="filters" id="status-filters">
+        <button class="chip active" data-status="all" type="button">Tutti</button>
+        <button class="chip" data-status="reading" type="button">In lettura</button>
+        <button class="chip" data-status="to_read" type="button">Da leggere</button>
+        <button class="chip" data-status="read" type="button">Letti</button>
+      </div>
+      <div id="book-list" class="book-list"></div>
+    </section>
+
+    <section id="view-stats" class="view hidden">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="card">
+        <h2>Libri letti per anno</h2>
+        <div id="year-stats" class="year-stats"></div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view hidden">
+      <div class="card">
+        <h2>Backup e dati</h2>
+        <p class="muted">I dati sono salvati solo su questo dispositivo, nel browser. Esporta un backup per spostarli o conservarli.</p>
+        <div class="actions">
+          <button id="btn-export" class="btn btn-secondary" type="button">Esporta JSON</button>
+          <label class="btn btn-secondary file-label">
+            Importa JSON
+            <input id="input-import" type="file" accept="application/json,.json" hidden>
+          </label>
+        </div>
+        <p id="import-message" class="import-message" role="status"></p>
+      </div>
+      <div class="card danger-zone">
+        <h2>Zona attenzione</h2>
+        <p class="muted">Elimina tutti i libri salvati in questa app su questo dispositivo.</p>
+        <button id="btn-clear" class="btn btn-danger" type="button">Cancella tutti i dati</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" data-close="true"></div>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modal-title">Nuovo libro</h2>
+        <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Chiudi">✕</button>
+      </div>
+      <form id="book-form" class="form">
+        <input type="hidden" id="field-id">
+        <label>
+          <span>Titolo *</span>
+          <input id="field-title" name="title" type="text" required maxlength="200" placeholder="Es. Il nome della rosa">
+        </label>
+        <label>
+          <span>Autore</span>
+          <input id="field-author" name="author" type="text" maxlength="150" placeholder="Es. Umberto Eco">
+        </label>
+        <div class="form-row">
+          <label>
+            <span>Stato</span>
+            <select id="field-status" name="status">
+              <option value="to_read">Da leggere</option>
+              <option value="reading">In lettura</option>
+              <option value="read">Letto</option>
+            </select>
+          </label>
+          <label>
+            <span>Voto (1–5)</span>
+            <select id="field-rating" name="rating">
+              <option value="">Nessuno</option>
+              <option value="1">★</option>
+              <option value="2">★★</option>
+              <option value="3">★★★</option>
+              <option value="4">★★★★</option>
+              <option value="5">★★★★★</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>Pagine totali</span>
+            <input id="field-pagesTotal" name="pagesTotal" type="number" min="0" max="100000" inputmode="numeric">
+          </label>
+          <label>
+            <span>Pagine lette</span>
+            <input id="field-pagesRead" name="pagesRead" type="number" min="0" max="100000" inputmode="numeric">
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>Data inizio</span>
+            <input id="field-startedAt" name="startedAt" type="date">
+          </label>
+          <label>
+            <span>Data fine</span>
+            <input id="field-finishedAt" name="finishedAt" type="date">
+          </label>
+        </div>
+        <label>
+          <span>URL copertina (opzionale)</span>
+          <input id="field-coverUrl" name="coverUrl" type="url" placeholder="https://…">
+        </label>
+        <label>
+          <span>Note</span>
+          <textarea id="field-notes" name="notes" rows="3" placeholder="Cosa ne pensi?"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button id="btn-delete" class="btn btn-danger hidden" type="button">Elimina</button>
+          <div class="spacer"></div>
+          <button id="btn-cancel" class="btn btn-secondary" type="button">Annulla</button>
+          <button class="btn btn-primary" type="submit">Salva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
