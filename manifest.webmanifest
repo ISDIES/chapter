@@ -1,6 +1,6 @@
 {
-  "name": "I Miei Libri",
-  "short_name": "Libri",
+  "name": "Chapter",
+  "short_name": "Chapter",
   "description": "Diario personale per tracciare i libri letti.",
   "start_url": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
-const CACHE = "app-libri-v1";
+const CACHE = "chapter-v1";
 const ASSETS = [
   "./",
   "./index.html",

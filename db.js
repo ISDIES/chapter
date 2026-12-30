@@ -1,6 +1,6 @@
 // Accesso ai dati in IndexedDB (salvataggio locale sul dispositivo)
 const BookDB = (() => {
-  const DB_NAME = "app-libri-db";
+  const DB_NAME = "chapter-db";
   const DB_VERSION = 1;
   const STORE = "books";
 
@@ -83,7 +83,7 @@ const BookDB = (() => {
       const books = await this.getAll();
       return {
         version: 1,
-        app: "App Libri",
+        app: "Chapter",
         exportedAt: new Date().toISOString(),
         books
       };

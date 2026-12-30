@@ -1,4 +1,4 @@
-# I Miei Libri
+# Chapter
 
 PWA per tracciare i libri letti, con dati salvati **in locale** sul dispositivo (IndexedDB).
 
@@ -20,7 +20,7 @@ python -m http.server 8000
 Poi apri http://localhost:8000.
 
 ## Pubblicazione su GitHub Pages (per iPhone)
-1. Crea un repository su GitHub (es. `app-libri`).
+1. Crea un repository su GitHub (es. `chapter`).
 2. Carica tutti i file di questa cartella nella radice del repository (branch `main`).
 3. Su GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch → main / (root) → Save**.
 4. Apri l'URL `https://<tuo-utente>.github.io/<nome-repo>/` su iPhone con Safari.
