@@ -2,11 +2,19 @@
 
 PWA per tracciare i libri letti, con dati salvati **in locale** sul dispositivo (IndexedDB).
 
+## Funzioni
+- Libreria personalizzabile: vista Griglia / Scaffale / Lista, ordinamento, scaffali/tag
+- Aggiunta libro con scansione codice a barre (ISBN) e compilazione automatica da Open Library / Google Books
+- Ricerca, filtri per stato e scaffale, statistiche
+- Backup/import JSON (include anche preferenze e scaffali)
+
 ## Struttura
 - `index.html` — interfaccia
 - `styles.css` — stili responsive
-- `db.js` — accesso a IndexedDB ed export/import
+- `db.js` — accesso a IndexedDB (v2) ed export/import
 - `app.js` — logica dell'interfaccia
+- `isbn.js` — ricerca metadati da ISBN
+- `scanner.js` + `vendor/` — scansione barcode (BarcodeDetector o ZXing WASM locale)
 - `manifest.webmanifest` + `sw.js` — installazione e supporto offline
 - `icons/` — icone app
 

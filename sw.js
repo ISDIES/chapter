@@ -1,14 +1,18 @@
-const CACHE = "chapter-v1";
+const CACHE = "chapter-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./db.js",
+  "./isbn.js",
+  "./scanner.js",
   "./app.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/apple-touch-icon.png"
+  "./icons/apple-touch-icon.png",
+  "./vendor/zxing-reader.js",
+  "./vendor/zxing_reader.wasm"
 ];
 
 self.addEventListener("install", event => {

@@ -1,8 +1,16 @@
 // Accesso ai dati in IndexedDB (salvataggio locale sul dispositivo)
 const BookDB = (() => {
   const DB_NAME = "chapter-db";
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const STORE = "books";
+  const SETTINGS = "settings";
+
+  const DEFAULT_PREFS = {
+    layout: "grid",    // grid | shelf | list
+    order: "updated",  // updated | rating | title | author | finished
+    status: "all",     // all | reading | to_read | read
+    shelf: ""          // "" = tutti gli scaffali
+  };
 
   let dbPromise = null;
 
@@ -16,6 +24,9 @@ const BookDB = (() => {
           const store = db.createObjectStore(STORE, { keyPath: "id" });
           store.createIndex("updatedAt", "updatedAt");
         }
+        if (!db.objectStoreNames.contains(SETTINGS)) {
+          db.createObjectStore(SETTINGS, { keyPath: "key" });
+        }
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -23,11 +34,11 @@ const BookDB = (() => {
     return dbPromise;
   }
 
-  async function run(mode, action) {
+  async function run(storeName, mode, action) {
     const db = await open();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, mode);
-      const store = tx.objectStore(STORE);
+      const tx = db.transaction(storeName, mode);
+      const store = tx.objectStore(storeName);
       let result;
       const req = action(store);
       if (req) {
@@ -54,6 +65,10 @@ const BookDB = (() => {
       rating: Number(raw.rating) >= 1 && Number(raw.rating) <= 5 ? Number(raw.rating) : null,
       pagesTotal,
       pagesRead,
+      isbn: String(raw.isbn || "").replace(/[^0-9Xx]/g, "").trim(),
+      tags: Array.isArray(raw.tags)
+        ? [...new Set(raw.tags.map(t => String(t).trim()).filter(Boolean))]
+        : [],
       coverUrl: String(raw.coverUrl || "").trim(),
       notes: String(raw.notes || "").trim(),
       startedAt: String(raw.startedAt || ""),
@@ -64,27 +79,59 @@ const BookDB = (() => {
   }
 
   return {
+    DEFAULT_PREFS,
+
     async getAll() {
-      const books = await run("readonly", store => store.getAll());
+      const books = await run(STORE, "readonly", store => store.getAll());
       return (books || []).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
     },
     async put(raw) {
       const book = normalizeBook(raw);
-      await run("readwrite", store => store.put(book));
+      await run(STORE, "readwrite", store => store.put(book));
       return book;
     },
     async delete(id) {
-      await run("readwrite", store => store.delete(id));
+      await run(STORE, "readwrite", store => store.delete(id));
     },
     async clear() {
-      await run("readwrite", store => store.clear());
+      await run(STORE, "readwrite", store => store.clear());
     },
+
+    async getSetting(key, fallback = null) {
+      const rec = await run(SETTINGS, "readonly", store => store.get(key));
+      return rec ? rec.value : fallback;
+    },
+    async setSetting(key, value) {
+      await run(SETTINGS, "readwrite", store => store.put({ key, value }));
+    },
+    async getPrefs() {
+      const saved = await this.getSetting("prefs", {});
+      return { ...DEFAULT_PREFS, ...(saved || {}) };
+    },
+    async savePrefs(prefs) {
+      const merged = { ...DEFAULT_PREFS, ...prefs };
+      await this.setSetting("prefs", merged);
+      return merged;
+    },
+    async getShelves() {
+      const saved = await this.getSetting("shelves", []);
+      return Array.isArray(saved) ? saved : [];
+    },
+    async saveShelves(names) {
+      const clean = [...new Set(names.map(n => String(n).trim()).filter(Boolean))];
+      await this.setSetting("shelves", clean);
+      return clean;
+    },
+
     async exportData() {
       const books = await this.getAll();
+      const prefs = await this.getPrefs();
+      const shelves = await this.getShelves();
       return {
-        version: 1,
+        version: 2,
         app: "Chapter",
         exportedAt: new Date().toISOString(),
+        settings: { prefs, shelves },
         books
       };
     },
@@ -98,7 +145,11 @@ const BookDB = (() => {
         await this.clear();
       }
       for (const book of cleaned) {
-        await run("readwrite", store => store.put(book));
+        await run(STORE, "readwrite", store => store.put(book));
+      }
+      if (payload && payload.settings) {
+        if (payload.settings.prefs) await this.savePrefs(payload.settings.prefs);
+        if (Array.isArray(payload.settings.shelves)) await this.saveShelves(payload.settings.shelves);
       }
       return cleaned.length;
     }
